@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Intelligence · Model Info</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css?v=5.0" />
+</head>
+<body data-page="info">
+
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+  <div class="ambient-orb orb-3" aria-hidden="true"></div>
+
+  <canvas id="zerog-canvas" style="display:none;" aria-label="Zero-G physics mode"></canvas>
+
+  <nav class="top-nav" id="topNav">
+    <div class="nav-left">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="12" stroke="url(#lg1)" stroke-width="1.2" fill="none"/>
+          <circle cx="14" cy="14" r="6"  stroke="url(#lg1)" stroke-width="0.8" fill="none" opacity="0.6"/>
+          <circle cx="14" cy="14" r="2"  fill="url(#lg1)"/>
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28">
+              <stop offset="0%"   stop-color="#6ee7f7"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="nav-brand">Wi-Fi Intelligence</span>
+      <span class="nav-sep">·</span>
+      <span class="nav-version">DS-211</span>
+    </div>
+
+    <div class="nav-center">
+      <div class="nav-links">
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/planner" class="nav-link">Week Planner</a>
+        <a href="/zones" class="nav-link">Compare Zones</a>
+        <a href="/info" class="nav-link active">Model Info</a>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="status-indicator" id="statusIndicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">LOADING</span>
+      </div>
+      <div class="zerog-wrap">
+        <span class="zerog-label">Zero-G</span>
+        <label class="toggle-switch" for="zerog-toggle" title="Anti-gravity physics mode">
+          <input type="checkbox" id="zerog-toggle" />
+          <span class="toggle-slider"><span class="toggle-knob">⚛</span></span>
+        </label>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" id="main-container">
+    <section class="hero-section">
+      <h1 class="hero-title">
+        <span class="title-line">Model</span>
+        <span class="title-line accent">Diagnostics</span>
+      </h1>
+      <p class="hero-subtitle">Live statistical output from the ML pipeline</p>
+    </section>
+
+    <footer class="glass-card diagnostics-section" id="diagnostics-section" role="contentinfo">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Backend Architecture</h2>
+          <p class="section-sub">Pipeline status and statistical metrics</p>
+        </div>
+        <span class="card-badge badge-live">VERIFIED</span>
+      </div>
+
+      <div class="diag-grid">
+        <div class="diag-item">
+          <span class="diag-label">ANOVA F-stat</span>
+          <span id="diag-fstat" class="diag-value mono">—</span>
+        </div>
+        <div class="diag-item">
+          <span class="diag-label">ANOVA p-value</span>
+          <span id="diag-pvalue" class="diag-value mono">—</span>
+        </div>
+        <div class="diag-item">
+          <span class="diag-label">Location Effect</span>
+          <span id="diag-significant" class="diag-value">—</span>
+        </div>
+        <div class="diag-item">
+          <span class="diag-label">Classifier</span>
+          <span class="diag-value">RandomForest (n=100)</span>
+        </div>
+        <div class="diag-item">
+          <span class="diag-label">Time Series</span>
+          <span class="diag-value mono">ARIMA(1,1,1)</span>
+        </div>
+        <div class="diag-item">
+          <span class="diag-label">Pipeline</span>
+          <span class="diag-value diag-ok">✔ data_pipeline.py</span>
+        </div>
+      </div>
+
+      <p class="diag-summary">
+        DS-211 · Wi-Fi Intelligence Dashboard — Campus network analytics powered by scikit-learn Random Forest
+        regression, statsmodels ARIMA time-series modelling, and scipy One-Way ANOVA significance testing.
+        Latency values are derived estimates (100 − speed, floored at 10 ms). FastAPI backend · Vanilla JS frontend.
+      </p>
+    </footer>
+  </main>
+
+  <div class="status-bar" id="statusBar">
+    <div class="sbar-left">
+      <span class="sbar-item"><span class="sbi-dot"></span> System Nominal</span>
+      <span class="sbar-item mono" id="sbar-readings">Readings: —</span>
+    </div>
+    <div class="sbar-center mono" id="sbar-field">GRAV_FIELD :: <span id="field-status">NOMINAL</span></div>
+    <div class="sbar-right">
+      <span class="sbar-item mono" id="sbar-clock">00:00:00</span>
+      <span class="sbar-item">UTC+5</span>
+    </div>
+  </div>
+
+  <script src="/static/script.js" defer></script>
+</body>
+</html>

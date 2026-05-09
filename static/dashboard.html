@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Intelligence · Dashboard</title>
+  <meta name="description" content="DS-211 — Campus Wi-Fi Intelligence Dashboard. Random Forest, ARIMA, and ANOVA analytics for network performance." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js & Matter.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css?v=5.0" />
+</head>
+<body data-page="dashboard">
+
+  <!-- Ambient Background -->
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+  <div class="ambient-orb orb-3" aria-hidden="true"></div>
+
+  <!-- Zero-G canvas (hidden by default) -->
+  <canvas id="zerog-canvas" style="display:none;" aria-label="Zero-G physics mode"></canvas>
+
+  <!-- ════════ TOP NAVIGATION BAR ════════ -->
+  <nav class="top-nav" id="topNav">
+    <div class="nav-left">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="12" stroke="url(#lg1)" stroke-width="1.2" fill="none"/>
+          <circle cx="14" cy="14" r="6"  stroke="url(#lg1)" stroke-width="0.8" fill="none" opacity="0.6"/>
+          <circle cx="14" cy="14" r="2"  fill="url(#lg1)"/>
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28">
+              <stop offset="0%"   stop-color="#6ee7f7"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="nav-brand">Wi-Fi Intelligence</span>
+      <span class="nav-sep">·</span>
+      <span class="nav-version">DS-211</span>
+    </div>
+
+    <div class="nav-center">
+      <div class="nav-links">
+        <a href="/dashboard" class="nav-link active">Dashboard</a>
+        <a href="/planner"   class="nav-link">Week Planner</a>
+        <a href="/zones"     class="nav-link">Compare Zones</a>
+        <a href="/info"      class="nav-link">Model Info</a>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="status-indicator" id="statusIndicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">LOADING</span>
+      </div>
+      <div class="zerog-wrap">
+        <span class="zerog-label">Zero-G</span>
+        <label class="toggle-switch" for="zerog-toggle" title="Anti-gravity physics mode">
+          <input type="checkbox" id="zerog-toggle" />
+          <span class="toggle-slider"><span class="toggle-knob">⚛</span></span>
+        </label>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ════════ MAIN CONTENT ════════ -->
+  <main class="main-content" id="main-container">
+
+    <section class="hero-section">
+      <h1 class="hero-title">
+        <span class="title-line">Campus Network</span>
+        <span class="title-line accent">Intelligence</span>
+      </h1>
+      <p class="hero-subtitle">Main Dashboard · Core Metrics &amp; Task Feasibility</p>
+    </section>
+
+    <!-- METRICS ROW -->
+    <section class="metrics-row" id="metrics-section">
+      <article class="glass-card metric-card" id="card-avg-speed">
+        <div class="card-header-row">
+          <span class="card-badge badge-live">LIVE</span>
+          <span class="metric-icon-sm">⚡</span>
+        </div>
+        <p class="metric-label">Avg Download Speed</p>
+        <p class="metric-value mono" id="metric-avg-speed">—</p>
+        <p class="metric-unit">Mbps</p>
+        <div class="metric-bar-track"><div class="metric-bar-fill" id="bar-speed"></div></div>
+      </article>
+
+      <article class="glass-card metric-card" id="card-peak-zone">
+        <div class="card-header-row">
+          <span class="card-badge badge-scan">SCAN</span>
+          <span class="metric-icon-sm">📡</span>
+        </div>
+        <p class="metric-label">Peak Traffic Zone</p>
+        <p class="metric-value metric-value--text" id="metric-peak-zone">—</p>
+        <p class="metric-unit">highest avg Mbps</p>
+        <div class="metric-bar-track"><div class="metric-bar-fill bar-violet" id="bar-zone" style="width:100%"></div></div>
+      </article>
+
+      <article class="glass-card metric-card" id="card-avg-latency">
+        <div class="card-header-row">
+          <span class="card-badge badge-est">EST.</span>
+          <span class="metric-icon-sm">🕐</span>
+        </div>
+        <p class="metric-label">Avg Latency</p>
+        <p class="metric-value mono" id="metric-avg-latency">—</p>
+        <p class="metric-unit">ms (derived)</p>
+        <div class="metric-bar-track"><div class="metric-bar-fill bar-emerald" id="bar-latency"></div></div>
+      </article>
+
+      <article class="glass-card metric-card" id="card-readings">
+        <div class="card-header-row">
+          <span class="card-badge badge-data">DATA</span>
+          <span class="metric-icon-sm">📊</span>
+        </div>
+        <p class="metric-label">Survey Responses</p>
+        <p class="metric-value mono" id="metric-readings">—</p>
+        <p class="metric-unit">total readings</p>
+        <div class="metric-bar-track"><div class="metric-bar-fill bar-amber" id="bar-readings" style="width:100%"></div></div>
+      </article>
+    </section>
+
+    <!-- FEASIBILITY ENGINE -->
+    <section class="glass-card feasibility-section" id="feasibility-section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Task Feasibility Engine</h2>
+          <p class="section-sub">Predict whether the network can support your task — powered by Random Forest regression.</p>
+        </div>
+        <span class="card-badge badge-live">RF MODEL</span>
+      </div>
+
+      <div class="feasibility-controls">
+        <div class="form-group">
+          <label class="form-label" for="sel-task">Task</label>
+          <div class="select-wrap">
+            <select id="sel-task" class="form-select" aria-label="Task type"><option value="">Loading…</option></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="sel-location">Location</label>
+          <div class="select-wrap">
+            <select id="sel-location" class="form-select" aria-label="Campus location"><option value="">Loading…</option></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="sel-hour">
+            Hour of Day &nbsp;<span id="hour-display" class="mono hour-val">12:00</span>
+          </label>
+          <input type="range" id="sel-hour" class="hour-slider" min="0" max="23" value="12" aria-label="Hour of day" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="sel-day">Day</label>
+          <div class="select-wrap">
+            <select id="sel-day" class="form-select" aria-label="Day of week">
+              <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+              <option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-predict" class="btn-predict" aria-label="Check feasibility">
+        <svg class="btn-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Check Feasibility
+      </button>
+
+      <div id="feasibility-result" class="feasibility-result" style="display:none;" role="status" aria-live="polite">
+        <div class="result-top">
+          <span id="result-verdict-badge" class="verdict-badge">—</span>
+          <span id="result-location" class="result-loc mono"></span>
+        </div>
+        <div class="result-stats">
+          <div class="result-stat"><span class="rs-label">Predicted Speed</span><span id="result-speed" class="rs-value mono">—</span></div>
+          <div class="result-stat"><span class="rs-label">Required Speed</span><span id="result-threshold" class="rs-value mono">—</span></div>
+          <div class="result-stat"><span class="rs-label">Peak Hours</span><span id="result-peak" class="rs-value">—</span></div>
+        </div>
+        <div class="speed-gauge-wrap" aria-label="Speed gauge"><div id="speed-bar-fill" class="speed-gauge-fill"></div></div>
+      </div>
+    </section>
+
+    <style>
+      @media(max-width:900px) { #dash-bottom-grid { grid-template-columns: 1fr !important; } }
+      .anomaly-item { border-left: 2px solid transparent; padding-left: 8px; margin-bottom: 8px; }
+      .anomaly-time { margin-right: 6px; font-weight: 500; }
+    </style>
+
+    <!-- ════════ INTELLIGENCE & FORECASTING ════════ -->
+    <section id="dash-bottom-grid" class="dashboard-grid" style="display:grid; grid-template-columns: 2fr 1fr; gap:14px; margin-bottom:14px;">
+      
+      <!-- ARIMA FORECAST -->
+      <article class="glass-card chart-card">
+        <div class="card-header-row">
+          <span class="card-badge badge-est">ARIMA MODEL</span>
+          <span class="metric-icon-sm">📈</span>
+        </div>
+        <div style="margin-bottom:12px;">
+          <h3 class="section-title">Latency Forecast</h3>
+          <p class="section-sub">Next 12 hours · Auto-Regressive Integrated Moving Average</p>
+        </div>
+        <div class="chart-container" style="position: relative; height:240px; width:100%">
+          <canvas id="chart-arima"></canvas>
+        </div>
+      </article>
+
+      <!-- SYSTEM LOG / HEALTH -->
+      <article class="glass-card log-card" style="display:flex; flex-direction:column;">
+        <div class="card-header-row">
+          <span class="card-badge badge-scan" style="background:rgba(239,68,68,0.12); color:#ef4444; border-color:rgba(239,68,68,0.25);">LIVE MONITOR</span>
+          <span class="metric-icon-sm">🛡️</span>
+        </div>
+        <div style="margin-bottom:12px;">
+          <h3 class="section-title">Network Health</h3>
+          <p class="section-sub">Real-time anomaly detection</p>
+        </div>
+        <ul id="anomaly-log" class="mono" style="list-style:none; font-size:0.75rem; color:var(--grey-dim); flex:1; display:flex; flex-direction:column; gap:4px; overflow-y:auto; max-height:240px; padding-right:8px; margin:0;">
+          <li class="anomaly-item">Scanning system...</li>
+        </ul>
+      </article>
+
+    </section>
+
+  </main>
+
+  <!-- ════════ BOTTOM STATUS BAR ════════ -->
+  <div class="status-bar" id="statusBar">
+    <div class="sbar-left">
+      <span class="sbar-item"><span class="sbi-dot"></span> System Nominal</span>
+      <span class="sbar-item mono" id="sbar-readings">Readings: —</span>
+    </div>
+    <div class="sbar-center mono" id="sbar-field">GRAV_FIELD :: <span id="field-status">NOMINAL</span></div>
+    <div class="sbar-right">
+      <span class="sbar-item mono" id="sbar-clock">00:00:00</span>
+      <span class="sbar-item">UTC+5</span>
+    </div>
+  </div>
+
+  <script src="/static/script.js?v=2.1" defer></script>
+</body>
+</html>

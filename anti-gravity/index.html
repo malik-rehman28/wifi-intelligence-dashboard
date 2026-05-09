@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Google Anti-Gravity Dashboard — A premium physics simulation interface with dark liquid luxury aesthetics.">
+    <title>Google Anti-Gravity | Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Noise texture overlay -->
+    <div class="noise-overlay" aria-hidden="true"></div>
+
+    <!-- Ambient glow orbs -->
+    <div class="ambient-orb orb-1" aria-hidden="true"></div>
+    <div class="ambient-orb orb-2" aria-hidden="true"></div>
+    <div class="ambient-orb orb-3" aria-hidden="true"></div>
+
+    <!-- Floating particles container -->
+    <canvas id="particleCanvas" aria-hidden="true"></canvas>
+
+    <!-- Top navigation bar -->
+    <nav class="top-nav" id="topNav">
+        <div class="nav-left">
+            <div class="logo-mark">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                    <circle cx="14" cy="14" r="12" stroke="url(#logoGrad)" stroke-width="1.2" fill="none" />
+                    <circle cx="14" cy="14" r="6" stroke="url(#logoGrad)" stroke-width="0.8" fill="none"
+                        opacity="0.6" />
+                    <circle cx="14" cy="14" r="2" fill="url(#logoGrad)" />
+                    <defs>
+                        <linearGradient id="logoGrad" x1="0" y1="0" x2="28" y2="28">
+                            <stop offset="0%" stop-color="#4A9EFF" />
+                            <stop offset="100%" stop-color="#D4A853" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <span class="nav-brand">ANTI-GRAVITY</span>
+            <span class="nav-version">v3.7.1</span>
+        </div>
+        <div class="nav-center">
+            <div class="nav-links">
+                <a href="#" class="nav-link active" id="navDashboard">Dashboard</a>
+                <a href="#" class="nav-link" id="navAnalytics">Analytics</a>
+                <a href="#" class="nav-link" id="navSimulation">Simulation</a>
+                <a href="#" class="nav-link" id="navSettings">Settings</a>
+            </div>
+        </div>
+        <div class="nav-right">
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span class="status-text" id="statusText">GRAVITY ON</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main content -->
+    <main class="main-content">
+        <!-- Search bar section -->
+        <section class="search-section" id="searchSection">
+            <h1 class="hero-title" id="heroTitle">
+                <span class="title-line">Google</span>
+                <span class="title-line accent">Anti-Gravity</span>
+            </h1>
+            <p class="hero-subtitle" id="heroSubtitle">Gravitational Field Control Interface</p>
+
+            <div class="search-container" id="searchContainer">
+                <div class="search-bar glass-panel" id="searchBar">
+                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.5">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input type="text" class="search-input" id="searchInput"
+                        placeholder="Search gravitational parameters..." autocomplete="off">
+                    <div class="search-shortcut">
+                        <kbd>⌘</kbd><kbd>K</kbd>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard grid -->
+        <section class="dashboard-grid" id="dashboardGrid">
+            <!-- Force Meter Card -->
+            <div class="card glass-panel card-force-meter" id="cardForceMeter">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <h2 class="card-title">Force Meter</h2>
+                        <span class="card-badge">LIVE</span>
+                    </div>
+                    <span class="card-subtitle">Gravitational force magnitude</span>
+                </div>
+                <div class="card-body">
+                    <div class="gauge-container" id="gaugeContainer">
+                        <svg class="gauge-svg" viewBox="0 0 200 120" id="gaugeSvg">
+                            <!-- Gauge background arc -->
+                            <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="6" />
+                            <!-- Gauge fill arc -->
+                            <path class="gauge-fill" id="gaugeFill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none"
+                                stroke-width="6" />
+                            <!-- Gauge tick marks -->
+                            <g class="gauge-ticks" id="gaugeTicks"></g>
+                            <!-- Gauge needle -->
+                            <line class="gauge-needle" id="gaugeNeedle" x1="100" y1="100" x2="100" y2="30"
+                                stroke-width="2" />
+                            <circle class="gauge-center" cx="100" cy="100" r="5" />
+                        </svg>
+                        <div class="gauge-value-container">
+                            <span class="gauge-value" id="gaugeValue">9.81</span>
+                            <span class="gauge-unit">m/s²</span>
+                        </div>
+                    </div>
+                    <div class="gauge-labels">
+                        <span class="gauge-label-min">0.00</span>
+                        <span class="gauge-label-mid">4.90</span>
+                        <span class="gauge-label-max">9.81</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weightlessness Toggle Card -->
+            <div class="card glass-panel card-toggle" id="cardToggle">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <h2 class="card-title">Weightlessness</h2>
+                        <span class="card-badge badge-inactive" id="toggleBadge">OFF</span>
+                    </div>
+                    <span class="card-subtitle">Toggle gravitational field</span>
+                </div>
+                <div class="card-body toggle-body">
+                    <div class="gravity-toggle-container">
+                        <div class="toggle-visual" id="toggleVisual">
+                            <div class="toggle-planet" id="togglePlanet">
+                                <div class="planet-surface"></div>
+                                <div class="planet-ring"></div>
+                            </div>
+                            <div class="toggle-object" id="toggleObject">
+                                <div class="floating-cube"></div>
+                            </div>
+                        </div>
+                        <label class="toggle-switch" id="gravityToggle">
+                            <input type="checkbox" id="gravityCheckbox">
+                            <span class="toggle-slider">
+                                <span class="toggle-knob">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M12 2v20M2 12h20" class="toggle-icon-gravity" />
+                                        <path d="M12 2l-4 6h8l-4-6zM12 22l-4-6h8l-4 6z" class="toggle-icon-float"
+                                            style="display:none" />
+                                    </svg>
+                                </span>
+                            </span>
+                        </label>
+                        <div class="toggle-labels">
+                            <span class="toggle-label" id="labelGravity">GRAVITY</span>
+                            <span class="toggle-label" id="labelFloat">ZERO-G</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Physics Data Readouts Card -->
+            <div class="card glass-panel card-readouts" id="cardReadouts">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <h2 class="card-title">Physics Readouts</h2>
+                        <span class="card-badge">REAL-TIME</span>
+                    </div>
+                    <span class="card-subtitle">Live telemetry data stream</span>
+                </div>
+                <div class="card-body">
+                    <div class="readout-grid">
+                        <div class="readout-item" id="readoutAccel">
+                            <div class="readout-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <polyline points="22,12 18,12 15,21 9,3 6,12 2,12" />
+                                </svg>
+                            </div>
+                            <div class="readout-data">
+                                <span class="readout-label">Acceleration</span>
+                                <span class="readout-value" id="readAccel">9.8066</span>
+                                <span class="readout-unit">m/s²</span>
+                            </div>
+                            <div class="readout-spark" id="sparkAccel"></div>
+                        </div>
+                        <div class="readout-item" id="readoutVelocity">
+                            <div class="readout-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                    <polyline points="12,5 19,12 12,19" />
+                                </svg>
+                            </div>
+                            <div class="readout-data">
+                                <span class="readout-label">Velocity</span>
+                                <span class="readout-value" id="readVelocity">0.0000</span>
+                                <span class="readout-unit">m/s</span>
+                            </div>
+                            <div class="readout-spark" id="sparkVelocity"></div>
+                        </div>
+                        <div class="readout-item" id="readoutMass">
+                            <div class="readout-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <circle cx="12" cy="12" r="4" />
+                                </svg>
+                            </div>
+                            <div class="readout-data">
+                                <span class="readout-label">Apparent Mass</span>
+                                <span class="readout-value" id="readMass">72.500</span>
+                                <span class="readout-unit">kg</span>
+                            </div>
+                            <div class="readout-spark" id="sparkMass"></div>
+                        </div>
+                        <div class="readout-item" id="readoutWeight">
+                            <div class="readout-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <path d="M12 2v14M5 10l7 7 7-7" />
+                                </svg>
+                            </div>
+                            <div class="readout-data">
+                                <span class="readout-label">Weight Force</span>
+                                <span class="readout-value" id="readWeight">710.98</span>
+                                <span class="readout-unit">N</span>
+                            </div>
+                            <div class="readout-spark" id="sparkWeight"></div>
+                        </div>
+                        <div class="readout-item" id="readoutAltitude">
+                            <div class="readout-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <path d="M12 22V2M5 9l7-7 7 7" />
+                                </svg>
+                            </div>
+                            <div class="readout-data">
+                                <span class="readout-label">Altitude</span>
+                                <span class="readout-value" id="readAltitude">0.0000</span>
+                                <span class="readout-unit">m</span>
+                            </div>
+                            <div class="readout-spark" id="sparkAltitude"></div>
+                        </div>
+                        <div class="readout-item" id="readoutFieldStr">
+                            <div class="readout-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <path d="M2 12C2 6.48 6.48 2 12 2s10 4.48 10 10" />
+                                    <path d="M6 12c0-3.31 2.69-6 6-6s6 2.69 6 6" opacity="0.7" />
+                                    <path d="M9 12a3 3 0 016 0" opacity="0.4" />
+                                </svg>
+                            </div>
+                            <div class="readout-data">
+                                <span class="readout-label">Field Strength</span>
+                                <span class="readout-value" id="readField">100.00</span>
+                                <span class="readout-unit">%</span>
+                            </div>
+                            <div class="readout-spark" id="sparkField"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gravitational Wave Monitor -->
+            <div class="card glass-panel card-wave" id="cardWave">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <h2 class="card-title">Wave Monitor</h2>
+                        <span class="card-badge">SCANNING</span>
+                    </div>
+                    <span class="card-subtitle">Gravitational wave detection</span>
+                </div>
+                <div class="card-body">
+                    <canvas id="waveCanvas" class="wave-canvas"></canvas>
+                    <div class="wave-stats">
+                        <div class="wave-stat">
+                            <span class="wave-stat-label">Frequency</span>
+                            <span class="wave-stat-value" id="waveFreq">0.42 Hz</span>
+                        </div>
+                        <div class="wave-stat">
+                            <span class="wave-stat-label">Amplitude</span>
+                            <span class="wave-stat-value" id="waveAmp">1.2e⁻²¹</span>
+                        </div>
+                        <div class="wave-stat">
+                            <span class="wave-stat-label">SNR</span>
+                            <span class="wave-stat-value" id="waveSNR">24.7 dB</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coordinate System Card -->
+            <div class="card glass-panel card-coords" id="cardCoords">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <h2 class="card-title">Spatial Coordinates</h2>
+                        <span class="card-badge badge-gold">LOCKED</span>
+                    </div>
+                    <span class="card-subtitle">3-axis position tracking</span>
+                </div>
+                <div class="card-body">
+                    <div class="coord-display">
+                        <div class="coord-axis">
+                            <span class="coord-label">X</span>
+                            <div class="coord-bar-track">
+                                <div class="coord-bar" id="coordBarX" style="width:50%"></div>
+                            </div>
+                            <span class="coord-value" id="coordX">0.000</span>
+                        </div>
+                        <div class="coord-axis">
+                            <span class="coord-label">Y</span>
+                            <div class="coord-bar-track">
+                                <div class="coord-bar coord-bar-y" id="coordBarY" style="width:50%"></div>
+                            </div>
+                            <span class="coord-value" id="coordY">0.000</span>
+                        </div>
+                        <div class="coord-axis">
+                            <span class="coord-label">Z</span>
+                            <div class="coord-bar-track">
+                                <div class="coord-bar coord-bar-z" id="coordBarZ" style="width:50%"></div>
+                            </div>
+                            <span class="coord-value" id="coordZ">0.000</span>
+                        </div>
+                    </div>
+                    <div class="coord-matrix">
+                        <span class="matrix-label">Transformation Matrix</span>
+                        <div class="matrix-grid" id="matrixGrid">
+                            <span>1.000</span><span>0.000</span><span>0.000</span>
+                            <span>0.000</span><span>1.000</span><span>0.000</span>
+                            <span>0.000</span><span>0.000</span><span>1.000</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom status bar -->
+        <footer class="status-bar" id="statusBar">
+            <div class="status-bar-left">
+                <span class="status-bar-item">
+                    <span class="sbi-dot"></span>
+                    System Nominal
+                </span>
+                <span class="status-bar-item">FPS: <span id="fpsCounter">60</span></span>
+                <span class="status-bar-item">Latency: <span id="latencyCounter">2</span>ms</span>
+            </div>
+            <div class="status-bar-center">
+                <span class="status-bar-item mono">GRAV_FIELD :: <span id="fieldStatus">ACTIVE</span></span>
+            </div>
+            <div class="status-bar-right">
+                <span class="status-bar-item" id="clockDisplay">00:00:00</span>
+                <span class="status-bar-item">UTC+0</span>
+            </div>
+        </footer>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

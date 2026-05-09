@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>WI-FI INTELLIGENCE // INITIALIZING</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c0:#000000;--c1:#ffffff;--c2:#e0e0e0;--c3:#6ee7f7;
+  --c4:#a78bfa; /* Violet accent */
+  --mono:'IBM Plex Mono',monospace;
+  /* Parallax variables */
+  --px: 0; --py: 0; 
+  /* Cursor variables */
+  --mx: 50%; --my: 50%;
+}
+html,body{
+  width:100%;height:100%;
+  background:var(--c0);overflow:hidden;
+  cursor:crosshair;
+  perspective: 1000px;
+}
+body{opacity:1;transition:opacity 0.15s ease;}
+body.wipe-out{opacity:0;}
+
+/* ── BACKGROUND MARQUEE ──────────────────────────────── */
+.marquee-bg{
+  position:fixed;inset:0;z-index:0;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-around;
+  opacity:0.04;pointer-events:none;user-select:none;
+}
+.marquee-row{
+  display:flex;white-space:nowrap;
+  font-family:var(--mono);font-size:0.75rem;letter-spacing:0.25em;
+  color:var(--c2);text-transform:uppercase;
+  animation:marqL 35s linear infinite;
+}
+.marquee-row:nth-child(even){animation-name:marqR;animation-duration:45s;}
+@keyframes marqL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes marqR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.marquee-row span{margin:0 2.4rem; transition: color 0.3s, text-shadow 0.3s;}
+.marquee-row span.highlight { color: var(--c3); text-shadow: 0 0 8px rgba(110,231,247,0.4); }
+
+/* ── INTERACTIVE GRID & LIGHTING ─────────────────────── */
+.grid-bg{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(110,231,247,0.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(110,231,247,0.035) 1px,transparent 1px);
+  background-size:64px 64px;
+  background-position: center;
+  transform: translate(calc(var(--px) * -10px), calc(var(--py) * -10px)) scale(1.05);
+}
+.cursor-light {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(circle 600px at var(--mx) var(--my), rgba(110,231,247,0.06), transparent 60%);
+  mix-blend-mode: screen;
+}
+
+/* ── SCAN LINE ───────────────────────────────────────── */
+.scanline{
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(255,255,255,0.015) 3px,rgba(255,255,255,0.015) 4px);
+}
+
+/* ── INTERACTIVE RADAR RIPPLES ───────────────────────── */
+.ripple {
+  position: fixed;
+  border: 1px solid rgba(110,231,247,0.8);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.1);
+  pointer-events: none;
+  z-index: 5;
+  animation: rippleOut 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+@keyframes rippleOut {
+  100% { transform: translate(-50%, -50%) scale(4); opacity: 0; border-width: 0; }
+}
+
+/* ── HUD LAYER (Parallaxed) ──────────────────────────── */
+.hud{
+  position:fixed;inset:0;z-index:10;pointer-events:none;font-family:var(--mono);
+  transform: translate(calc(var(--px) * 12px), calc(var(--py) * 12px));
+  transition: transform 0.1s ease-out;
+}
+
+/* Hoverable HUD elements */
+.hud-element {
+  pointer-events: auto; /* allow hover */
+  cursor: crosshair;
+  transition: color 0.2s, text-shadow 0.2s;
+}
+.hud-element:hover {
+  color: var(--c1) !important;
+  text-shadow: 2px 0 0 rgba(255,0,0,0.5), -2px 0 0 rgba(0,255,255,0.5);
+}
+
+/* Top-left boot log */
+.boot-log{
+  position:absolute;top:40px;left:40px;
+  display:flex;flex-direction:column;gap:5px;
+  font-size:0.65rem;letter-spacing:0.16em;color:rgba(224,224,224,0.45);
+  text-transform:uppercase;
+}
+.boot-log .pct{
+  font-size:1.4rem;letter-spacing:0.08em;
+  color:var(--c3);font-weight:600;margin-bottom:8px;
+  transition: text-shadow 0.2s;
+}
+.boot-log .pct.glitch { text-shadow: 3px 0 0 rgba(239,68,68,0.7), -3px 0 0 rgba(110,231,247,0.7); }
+.boot-log .ln{opacity:0;transition:opacity 0.3s;}
+.boot-log .ln.show{opacity:1;}
+
+/* Top-right status */
+.status-tr{
+  position:absolute;top:40px;right:40px;text-align:right;
+  font-size:0.62rem;letter-spacing:0.2em;color:rgba(224,224,224,0.4);
+  text-transform:uppercase;line-height:2.2;
+}
+.status-dot{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--c3);margin-right:8px;
+  box-shadow:0 0 0 0 rgba(110,231,247,0.6);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(110,231,247,0.6)}
+  70%{box-shadow:0 0 0 10px rgba(110,231,247,0)}
+  100%{box-shadow:0 0 0 0 rgba(110,231,247,0)}
+}
+
+/* Bottom-left coords */
+.coords{
+  position:absolute;bottom:40px;left:40px;
+  font-size:0.62rem;letter-spacing:0.18em;
+  color:rgba(224,224,224,0.4);text-transform:uppercase;line-height:2.4;
+}
+.coords span{color:rgba(110,231,247,0.65); font-weight:500;}
+
+/* Bottom-right timer */
+.timer-br{
+  position:absolute;bottom:40px;right:40px;text-align:right;
+  font-size:0.62rem;letter-spacing:0.2em;color:rgba(224,224,224,0.4);
+  text-transform:uppercase;line-height:2.2;
+}
+
+/* ── CENTER STAGE (Parallax opposite) ────────────────── */
+.stage{
+  position:fixed;inset:0;z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transform: translate(calc(var(--px) * -8px), calc(var(--py) * -8px));
+  transition: transform 0.1s ease-out;
+}
+
+/* Targeting wrapper */
+.target-wrap{
+  position:relative;
+  display:flex;flex-direction:column;align-items:center;
+  gap:0;
+  pointer-events:auto; /* Catch mouse for magnetic effect */
+  padding: 40px;
+}
+
+/* SVG crosshair arms */
+.xhair{
+  position:absolute;pointer-events:none;
+  transition:transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+  opacity: 0.8;
+}
+.target-wrap:hover .xhair { opacity: 1; transform: scale(1.1); }
+.xhair--tl{top:-20px;left:-20px;}
+.xhair--tr{top:-20px;right:-20px;transform:scaleX(-1);}
+.xhair--bl{bottom:-20px;left:-20px;transform:scaleY(-1);}
+.xhair--br{bottom:-20px;right:-20px;transform:scale(-1);}
+
+.target-wrap:hover .xhair--tl { transform: translate(-8px, -8px); }
+.target-wrap:hover .xhair--tr { transform: scaleX(-1) translate(-8px, -8px); }
+.target-wrap:hover .xhair--bl { transform: scaleY(-1) translate(-8px, -8px); }
+.target-wrap:hover .xhair--br { transform: scale(-1) translate(-8px, -8px); }
+
+/* Unlock animation: snap outward aggressively */
+.unlocking .xhair--tl{transform:translate(-100px,-100px) rotate(-45deg)!important;opacity:0!important;transition-duration:0.3s;}
+.unlocking .xhair--tr{transform:scaleX(-1) translate(-100px,-100px) rotate(-45deg)!important;opacity:0!important;transition-duration:0.3s;}
+.unlocking .xhair--bl{transform:scaleY(-1) translate(-100px,-100px) rotate(-45deg)!important;opacity:0!important;transition-duration:0.3s;}
+.unlocking .xhair--br{transform:scale(-1) translate(-100px,-100px) rotate(-45deg)!important;opacity:0!important;transition-duration:0.3s;}
+
+/* Title */
+.main-title{
+  font-family:var(--mono);font-weight:400;
+  font-size:clamp(1.2rem,4vw,2rem);
+  letter-spacing:0.25em;text-transform:uppercase;
+  color:var(--c2);
+  margin-bottom:8px;
+  min-height:2em;
+  text-shadow: 0 0 10px rgba(255,255,255,0.1);
+}
+.main-sub{
+  font-family:var(--mono);font-size:0.68rem;
+  letter-spacing:0.3em;text-transform:uppercase;
+  color:rgba(224,224,224,0.4);margin-bottom:50px;
+}
+
+/* Progress ring around button */
+.ring-wrap{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  transition: transform 0.2s ease-out; /* For magnetic pull */
+}
+.ring-svg{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;
+  filter: drop-shadow(0 0 6px rgba(110,231,247,0.2));
+}
+.ring-track{stroke:rgba(255,255,255,0.06);}
+.ring-fill{
+  stroke:rgba(110,231,247,0.7);
+  stroke-dasharray:251.2;stroke-dashoffset:251.2;
+  transition:stroke-dashoffset 0.15s linear;
+  transform-origin:center;transform:rotate(-90deg);
+}
+
+/* CTA Button */
+.cta{
+  font-family:var(--mono);font-weight:600;
+  font-size:clamp(0.75rem,1.5vw,0.9rem);
+  letter-spacing:0.3em;text-transform:uppercase;
+  color:var(--c1);
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.25);
+  padding:20px 40px;
+  cursor:pointer;
+  position:relative;
+  pointer-events:none;opacity:0.3;
+  transition:border-color 0.3s,box-shadow 0.3s,opacity 0.4s,color 0.3s, transform 0.1s;
+  white-space:nowrap;
+  overflow: hidden;
+}
+.cta.ready{
+  pointer-events:all;opacity:1;
+  animation:ctaBlink 3s ease-in-out infinite;
+}
+.cta::before {
+  content: '';
+  position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transform: skewX(-20deg);
+}
+.cta.ready:hover::before {
+  animation: shine 0.6s;
+}
+@keyframes shine {
+  100% { left: 200%; }
+}
+
+.cta:hover{
+  border-color:var(--c3);color:var(--c3);
+  box-shadow:0 0 32px rgba(110,231,247,0.25),inset 0 0 16px rgba(110,231,247,0.1);
+  text-shadow: 0 0 8px rgba(110,231,247,0.4);
+}
+.cta:active { transform: scale(0.96); }
+@keyframes ctaBlink{
+  0%,100%{border-color:rgba(255,255,255,0.25);box-shadow:none}
+  50%{border-color:rgba(255,255,255,0.6);box-shadow:0 0 24px rgba(255,255,255,0.1)}
+}
+
+/* Below button */
+.cta-hint{
+  position: absolute; bottom: -30px;
+  font-family:var(--mono);font-size:0.55rem;
+  letter-spacing:0.25em;text-transform:uppercase;
+  color:rgba(224,224,224,0.25);
+  opacity:0;transition:opacity 0.8s;
+  text-align: center; width: 100%;
+}
+.cta-hint.show{opacity:1; animation: hintFloat 2s ease-in-out infinite alternate;}
+@keyframes hintFloat { to { transform: translateY(3px); opacity: 0.6;} }
+
+/* ── AGGRESSIVE WHITE FLASH OVERLAY ──────────────────── */
+.flash{
+  position:fixed;inset:0;z-index:100;
+  background:#fff;opacity:0;pointer-events:none;
+  transition:opacity 0.05s ease;
+  mix-blend-mode: overlay;
+}
+.flash.on{opacity:1;}
+
+/* ── CHROMATIC SPLIT WIPE ────────────────────────────── */
+.wipe-wrap {
+  position: fixed; inset: 0; z-index: 99; pointer-events: none;
+}
+.wipe-panel {
+  position: absolute; left: 0; right: 0; height: 0%; background: #000;
+  transition: height 0.5s cubic-bezier(0.8, 0, 0.2, 1);
+}
+.wipe-t { top: 0; border-bottom: 2px solid transparent; }
+.wipe-b { bottom: 0; border-top: 2px solid transparent; }
+
+.wipe-t.active { height: 50%; border-bottom-color: var(--c3); box-shadow: 0 10px 30px rgba(110,231,247,0.3); }
+.wipe-b.active { height: 50%; border-top-color: var(--c4); box-shadow: 0 -10px 30px rgba(167,139,250,0.3); }
+
+/* Glitch container for unlock */
+.glitch-screen {
+  animation: rgbGlitch 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite;
+}
+@keyframes rgbGlitch {
+  0% { transform: translate(0) }
+  20% { transform: translate(-3px, 3px) }
+  40% { transform: translate(-3px, -3px) }
+  60% { transform: translate(3px, 3px) }
+  80% { transform: translate(3px, -3px) }
+  100% { transform: translate(0) }
+}
+
+</style>
+</head>
+<body id="splash">
+
+<!-- Flash & wipe overlays -->
+<div class="flash" id="flash"></div>
+<div class="wipe-wrap" id="wipeWrap">
+  <div class="wipe-panel wipe-t" id="wipeT"></div>
+  <div class="wipe-panel wipe-b" id="wipeB"></div>
+</div>
+
+<!-- Cursor tracking light -->
+<div class="cursor-light"></div>
+
+<!-- Marquee background -->
+<div class="marquee-bg" id="mqBg" aria-hidden="true"></div>
+
+<!-- Scanline + interactive grid -->
+<div class="grid-bg"  aria-hidden="true"></div>
+<div class="scanline" aria-hidden="true"></div>
+
+<!-- HUD overlays (parallax + interactive) -->
+<div class="hud" aria-hidden="true">
+  <div class="boot-log" id="bootLog">
+    <div class="pct" id="pct">000.00%</div>
+    <div class="ln hud-element" id="l0">[ KERNEL ] .......... LOADED</div>
+    <div class="ln hud-element" id="l1">[ RF MODEL ] ........ TRAINING</div>
+    <div class="ln hud-element" id="l2">[ ARIMA ] ........... FITTING</div>
+    <div class="ln hud-element" id="l3">[ ANOVA ] ........... VERIFIED</div>
+    <div class="ln hud-element" id="l4">[ PIPELINE ] ........ NOMINAL</div>
+  </div>
+  <div class="status-tr hud-element" id="statusBox">
+    <div><span class="status-dot"></span>SYSTEM ONLINE</div>
+    <div>NODE // FASTAPI 2.0</div>
+    <div>ENV // PRODUCTION</div>
+  </div>
+  <div class="coords hud-element" id="coordsBox">
+    <div>{ 34.0689° N,&nbsp; 72.6441° E }</div>
+    <div>{ LOCATION // GIKI CAMPUS }</div>
+    <div>{ SYSTEM VER // <span>V1.0</span> }</div>
+  </div>
+  <div class="timer-br hud-element" id="timerBr">
+    <div id="tsLine">T+ 00:00:00.000</div>
+    <div>SECTOR // <span style="color:rgba(110,231,247,0.6)">ALPHA-7</span></div>
+  </div>
+</div>
+
+<!-- Centre stage -->
+<main class="stage" role="main" id="stageMain">
+  <div class="target-wrap" id="targetWrap">
+
+    <!-- Crosshairs -->
+    <div class="xhair xhair--tl">
+      <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+        <path d="M0 24 L0 0 L24 0" stroke="rgba(110,231,247,0.7)" stroke-width="1.5"/>
+        <path d="M6 18 L6 6 L18 6" stroke="rgba(110,231,247,0.3)" stroke-width="1"/>
+        <rect x="0" y="0" width="4" height="4" fill="rgba(110,231,247,0.9)"/>
+      </svg>
+    </div>
+    <div class="xhair xhair--tr">
+      <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+        <path d="M0 24 L0 0 L24 0" stroke="rgba(110,231,247,0.7)" stroke-width="1.5"/>
+        <path d="M6 18 L6 6 L18 6" stroke="rgba(110,231,247,0.3)" stroke-width="1"/>
+        <rect x="0" y="0" width="4" height="4" fill="rgba(110,231,247,0.9)"/>
+      </svg>
+    </div>
+    <div class="xhair xhair--bl">
+      <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+        <path d="M0 24 L0 0 L24 0" stroke="rgba(110,231,247,0.7)" stroke-width="1.5"/>
+        <path d="M6 18 L6 6 L18 6" stroke="rgba(110,231,247,0.3)" stroke-width="1"/>
+        <rect x="0" y="0" width="4" height="4" fill="rgba(110,231,247,0.9)"/>
+      </svg>
+    </div>
+    <div class="xhair xhair--br">
+      <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+        <path d="M0 24 L0 0 L24 0" stroke="rgba(110,231,247,0.7)" stroke-width="1.5"/>
+        <path d="M6 18 L6 6 L18 6" stroke="rgba(110,231,247,0.3)" stroke-width="1"/>
+        <rect x="0" y="0" width="4" height="4" fill="rgba(110,231,247,0.9)"/>
+      </svg>
+    </div>
+
+    <!-- Titles -->
+    <div class="main-title" id="mainTitle">&nbsp;</div>
+    <div class="main-sub"  id="mainSub">&nbsp;</div>
+
+    <!-- Ring + button -->
+    <div class="ring-wrap" id="magneticTarget">
+      <svg class="ring-svg" width="240" height="240" viewBox="0 0 240 240">
+        <circle class="ring-track" cx="120" cy="120" r="110" fill="none" stroke-width="1"/>
+        <circle class="ring-fill" id="ringFill" cx="120" cy="120" r="110" fill="none" stroke-width="1.5"/>
+      </svg>
+      <button class="cta" id="ctaBtn" aria-label="Enter dashboard">
+        [ CLICK TO INITIALIZE ]
+      </button>
+    </div>
+
+    <div class="cta-hint" id="ctaHint">{ SYSTEM ARMED // PRESS ENTER }</div>
+  </div>
+</main>
+
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════
+   GLOBAL MOUSE TRACKING (Parallax, Flashlight, Magnetic CTA)
+═══════════════════════════════════════════════ */
+var cx = window.innerWidth / 2;
+var cy = window.innerHeight / 2;
+var magneticTarget = document.getElementById('magneticTarget');
+
+document.addEventListener('mousemove', function(e) {
+  // Update CSS vars for cursor light
+  document.documentElement.style.setProperty('--mx', e.clientX + 'px');
+  document.documentElement.style.setProperty('--my', e.clientY + 'px');
+  
+  // Update CSS vars for Parallax (-1 to 1)
+  var px = (e.clientX - cx) / cx;
+  var py = (e.clientY - cy) / cy;
+  document.documentElement.style.setProperty('--px', px);
+  document.documentElement.style.setProperty('--py', py);
+
+  // Magnetic CTA pull
+  if(magneticTarget && document.getElementById('ctaBtn').classList.contains('ready')) {
+    var rect = magneticTarget.getBoundingClientRect();
+    var btnCx = rect.left + rect.width / 2;
+    var btnCy = rect.top + rect.height / 2;
+    var dist = Math.hypot(e.clientX - btnCx, e.clientY - btnCy);
+    
+    if(dist < 150) {
+      // Pull towards mouse
+      var dx = (e.clientX - btnCx) * 0.2;
+      var dy = (e.clientY - btnCy) * 0.2;
+      magneticTarget.style.transform = `translate(${dx}px, ${dy}px)`;
+    } else {
+      magneticTarget.style.transform = `translate(0px, 0px)`;
+    }
+  }
+});
+
+window.addEventListener('resize', function() {
+  cx = window.innerWidth / 2;
+  cy = window.innerHeight / 2;
+});
+
+/* ═══════════════════════════════════════════════
+   RADAR RIPPLE ON CLICK
+═══════════════════════════════════════════════ */
+document.addEventListener('click', function(e) {
+  // Don't ripple if clicking the actual button
+  if(e.target.closest('#ctaBtn')) return;
+  var ripple = document.createElement('div');
+  ripple.className = 'ripple';
+  ripple.style.left = e.clientX + 'px';
+  ripple.style.top = e.clientY + 'px';
+  document.body.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 1200);
+});
+
+/* ═══════════════════════════════════════════════
+   HOVER GLITCH INTERACTION FOR HUD ELEMENTS
+═══════════════════════════════════════════════ */
+document.querySelectorAll('.hud-element').forEach(function(el) {
+  var originalHTML = el.innerHTML;
+  var isScrambling = false;
+  
+  el.addEventListener('mouseenter', function() {
+    if(isScrambling) return;
+    isScrambling = true;
+    var text = el.textContent.trim().replace(/\s+/g, ' ');
+    scrambleElement(el, text, 400, function() {
+      el.innerHTML = originalHTML; // restore spans/colors
+      isScrambling = false;
+    });
+  });
+});
+
+/* ═══════════════════════════════════════════════
+   MARQUEE BG WITH HOVER HIGHLIGHTS
+═══════════════════════════════════════════════ */
+(function(){
+  var words=['{ RANDOM FOREST }','{ ARIMA }','{ ANOVA }','{ MATTER.JS }','{ LATENCY }',
+    '{ FASTAPI }','{ V1.0 }','{ GIKI }','{ CAMPUS }','{ NETWORK }','{ ML PIPELINE }',
+    '{ SCIKIT-LEARN }','{ STATSMODELS }','{ SCIPY }','{ UVICORN }','{ PANDAS }'];
+  var bg=document.getElementById('mqBg');
+  for(var r=0;r<12;r++){
+    var row=document.createElement('div');
+    row.className='marquee-row';
+    var txt='';
+    for(var i=0;i<8;i++) {
+      var w = words[Math.floor(Math.random()*words.length)];
+      txt += '<span>'+w+'</span>';
+    }
+    row.innerHTML=txt+txt;
+    bg.appendChild(row);
+  }
+  
+  // Randomly highlight marquee words
+  setInterval(function() {
+    var spans = bg.querySelectorAll('span');
+    var target = spans[Math.floor(Math.random() * spans.length)];
+    target.classList.add('highlight');
+    setTimeout(() => target.classList.remove('highlight'), 1000);
+  }, 400);
+})();
+
+/* ═══════════════════════════════════════════════
+   SCRAMBLE TEXT UTILITY
+═══════════════════════════════════════════════ */
+var CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:/[]{}<>-_+*';
+function scrambleElement(el,target,dur,cb){
+  var start=performance.now();
+  var len=target.length;
+  function tick(now){
+    var p=Math.min((now-start)/dur,1);
+    var revealed=Math.floor(p*len);
+    var out='';
+    for(var i=0;i<len;i++){
+      if(i<revealed) out+=target[i];
+      else out+=CHARS[Math.floor(Math.random()*CHARS.length)];
+    }
+    el.textContent=out;
+    if(p<1) requestAnimationFrame(tick);
+    else{ el.textContent=target; if(cb)cb(); }
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ═══════════════════════════════════════════════
+   PERCENTAGE COUNTER & RING
+═══════════════════════════════════════════════ */
+var pctEl=document.getElementById('pct');
+var ringFill=document.getElementById('ringFill');
+var CIRC=2 * Math.PI * 110; // 2 * pi * r (r=110)
+ringFill.style.strokeDasharray = CIRC;
+ringFill.style.strokeDashoffset = CIRC;
+
+function setPct(v){
+  var s=v.toFixed(2).padStart(6,'0')+'%';
+  pctEl.textContent=s;
+  // Random glitch effect on text
+  if(Math.random() > 0.92) {
+    pctEl.classList.add('glitch');
+    setTimeout(() => pctEl.classList.remove('glitch'), 50);
+  }
+  var offset=CIRC-(CIRC*(v/100));
+  ringFill.style.strokeDashoffset=offset;
+}
+
+function runPct(from,to,dur,cb){
+  var start=performance.now();
+  function tick(now){
+    var p=Math.min((now-start)/dur,1);
+    var ease=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    var jitter=(Math.random()-0.5)*1.2;
+    var v=from+(to-from)*ease+jitter;
+    setPct(Math.max(0,Math.min(100,v)));
+    if(p<1) requestAnimationFrame(tick);
+    else{ setPct(to); if(cb)cb(); }
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ═══════════════════════════════════════════════
+   BOOT LINES SEQUENCE
+═══════════════════════════════════════════════ */
+var BOOT=[
+  {id:'l0',pct:18,delay:400},
+  {id:'l1',pct:42,delay:900},
+  {id:'l2',pct:68,delay:1350},
+  {id:'l3',pct:88,delay:1800},
+  {id:'l4',pct:100,delay:2300},
+];
+var prevPct=0;
+BOOT.forEach(function(b){
+  setTimeout(function(){
+    var el=document.getElementById(b.id);
+    if(el) {
+      el.classList.add('show');
+      // Briefly scramble the line as it appears
+      var txt = el.textContent;
+      scrambleElement(el, txt, 300, function(){ el.innerHTML = el.innerHTML; });
+    }
+    runPct(prevPct,b.pct,450,null);
+    prevPct=b.pct;
+  },b.delay+800);
+});
+
+/* ═══════════════════════════════════════════════
+   TIMESTAMP
+═══════════════════════════════════════════════ */
+var tsStart=Date.now();
+var tsEl=document.getElementById('tsLine');
+setInterval(function(){
+  var d=Date.now()-tsStart;
+  var ms=d%1000;var s=Math.floor(d/1000)%60;var m=Math.floor(d/60000)%60;var h=Math.floor(d/3600000);
+  tsEl.textContent='T+ '+pad2(h)+':'+pad2(m)+':'+pad2(s)+'.'+pad3(ms);
+},33);
+function pad2(n){return n<10?'0'+n:''+n;}
+function pad3(n){return n<10?'00'+n:n<100?'0'+n:''+n;}
+
+/* ═══════════════════════════════════════════════
+   TITLE SCRAMBLE on load
+═══════════════════════════════════════════════ */
+setTimeout(function(){
+  scrambleElement(document.getElementById('mainTitle'),'WI-FI INTELLIGENCE',1200,function(){
+    scrambleElement(document.getElementById('mainSub'),'{  CAMPUS NETWORK ANALYTICS  // GIKI  }',1000,null);
+  });
+},400);
+
+/* Enable button after boot completes */
+setTimeout(function(){
+  var btn=document.getElementById('ctaBtn');
+  btn.classList.add('ready');
+  document.getElementById('ctaHint').classList.add('show');
+},2300+800+400);
+
+/* ═══════════════════════════════════════════════
+   SYSTEM UNLOCK ANIMATION (AGGRESSIVE)
+═══════════════════════════════════════════════ */
+var fired=false;
+function unlock(){
+  if(fired)return;
+  fired=true;
+  var btn=document.getElementById('ctaBtn');
+  btn.style.pointerEvents='none';
+
+  /* 1. Aggressive White Flash + Chromatic Glitch on whole body */
+  var fl=document.getElementById('flash');
+  fl.classList.add('on');
+  document.body.classList.add('glitch-screen');
+  
+  setTimeout(function(){ fl.classList.remove('on'); }, 60);
+
+  /* 2. Crosshairs snap outward aggressively */
+  document.getElementById('targetWrap').classList.add('unlocking');
+  magneticTarget.style.transform = 'scale(1.5)';
+  magneticTarget.style.opacity = '0';
+  magneticTarget.style.transition = 'transform 0.4s cubic-bezier(0.1, 0.9, 0.2, 1), opacity 0.3s ease';
+
+  /* 3. Chromatic Split Wipe */
+  setTimeout(function(){
+    document.getElementById('wipeWrap').style.pointerEvents = 'auto';
+    document.getElementById('wipeT').classList.add('active');
+    document.getElementById('wipeB').classList.add('active');
+  },100);
+
+  /* 4. Navigate */
+  setTimeout(function(){
+    window.location.href='/dashboard';
+  },800);
+}
+
+document.getElementById('ctaBtn').addEventListener('click',unlock);
+document.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key===' ')&&document.getElementById('ctaBtn').classList.contains('ready')){
+    e.preventDefault();unlock();
+  }
+});
+</script>
+</body>
+</html>

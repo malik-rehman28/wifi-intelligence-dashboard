@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Intelligence · Week Planner</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css?v=5.0" />
+</head>
+<body data-page="planner">
+
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+  <div class="ambient-orb orb-3" aria-hidden="true"></div>
+
+  <canvas id="zerog-canvas" style="display:none;" aria-label="Zero-G physics mode"></canvas>
+
+  <nav class="top-nav" id="topNav">
+    <div class="nav-left">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="12" stroke="url(#lg1)" stroke-width="1.2" fill="none"/>
+          <circle cx="14" cy="14" r="6"  stroke="url(#lg1)" stroke-width="0.8" fill="none" opacity="0.6"/>
+          <circle cx="14" cy="14" r="2"  fill="url(#lg1)"/>
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28">
+              <stop offset="0%"   stop-color="#6ee7f7"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="nav-brand">Wi-Fi Intelligence</span>
+      <span class="nav-sep">·</span>
+      <span class="nav-version">DS-211</span>
+    </div>
+
+    <div class="nav-center">
+      <div class="nav-links">
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/planner" class="nav-link active">Week Planner</a>
+        <a href="/zones" class="nav-link">Compare Zones</a>
+        <a href="/info" class="nav-link">Model Info</a>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="status-indicator" id="statusIndicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">LOADING</span>
+      </div>
+      <div class="zerog-wrap">
+        <span class="zerog-label">Zero-G</span>
+        <label class="toggle-switch" for="zerog-toggle" title="Anti-gravity physics mode">
+          <input type="checkbox" id="zerog-toggle" />
+          <span class="toggle-slider"><span class="toggle-knob">⚛</span></span>
+        </label>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" id="main-container">
+    <section class="hero-section">
+      <h1 class="hero-title">
+        <span class="title-line">Week</span>
+        <span class="title-line accent">Planner</span>
+      </h1>
+      <p class="hero-subtitle">Plan your activities around estimated Wi-Fi constraints</p>
+    </section>
+
+    <section class="planner-grid">
+      <!-- MOCKUP UI FOR WEEK PLANNER -->
+      <article class="glass-card planner-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Monday</h2>
+            <p class="section-sub">Peak hours: 10:00 - 15:00</p>
+          </div>
+          <span class="card-badge badge-scan">PLAN</span>
+        </div>
+        <p class="planner-placeholder">Recommended for high-bandwidth tasks in the early morning.</p>
+      </article>
+
+      <article class="glass-card planner-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Tuesday</h2>
+            <p class="section-sub">Peak hours: 11:00 - 16:00</p>
+          </div>
+          <span class="card-badge badge-scan">PLAN</span>
+        </div>
+        <p class="planner-placeholder">Best suited for basic browsing in the afternoon.</p>
+      </article>
+
+      <article class="glass-card planner-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Wednesday</h2>
+            <p class="section-sub">Peak hours: 09:00 - 14:00</p>
+          </div>
+          <span class="card-badge badge-scan">PLAN</span>
+        </div>
+        <p class="planner-placeholder">Optimal conditions in the evening across all zones.</p>
+      </article>
+
+      <article class="glass-card planner-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Thursday</h2>
+            <p class="section-sub">Peak hours: 10:00 - 15:00</p>
+          </div>
+          <span class="card-badge badge-scan">PLAN</span>
+        </div>
+        <p class="planner-placeholder">Avoid Library area during peak hours due to high latency.</p>
+      </article>
+
+      <article class="glass-card planner-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Friday</h2>
+            <p class="section-sub">Peak hours: 08:00 - 13:00</p>
+          </div>
+          <span class="card-badge badge-scan">PLAN</span>
+        </div>
+        <p class="planner-placeholder">Network load generally decreases after 13:00.</p>
+      </article>
+      
+      <article class="glass-card planner-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Weekend</h2>
+            <p class="section-sub">Off-peak</p>
+          </div>
+          <span class="card-badge badge-live">CLEAR</span>
+        </div>
+        <p class="planner-placeholder">Ideal network conditions for heavy workloads.</p>
+      </article>
+    </section>
+
+  </main>
+
+  <div class="status-bar" id="statusBar">
+    <div class="sbar-left">
+      <span class="sbar-item"><span class="sbi-dot"></span> System Nominal</span>
+      <span class="sbar-item mono" id="sbar-readings">Readings: —</span>
+    </div>
+    <div class="sbar-center mono" id="sbar-field">GRAV_FIELD :: <span id="field-status">NOMINAL</span></div>
+    <div class="sbar-right">
+      <span class="sbar-item mono" id="sbar-clock">00:00:00</span>
+      <span class="sbar-item">UTC+5</span>
+    </div>
+  </div>
+
+  <script src="/static/script.js" defer></script>
+</body>
+</html>

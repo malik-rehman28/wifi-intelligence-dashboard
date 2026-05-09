@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Intelligence · Compare Zones</title>
+  <meta name="description" content="DS-211 — Compare campus zones: ARIMA forecast, RF importance, ANOVA, and location×hour speed heatmap." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css?v=5.0" />
+
+  <style>
+    /* ── Floating tooltip (body-level, ignores all overflow:hidden) ── */
+    #hm-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      background: rgba(4, 5, 12, 0.96);
+      border: 1px solid rgba(110, 231, 247, 0.25);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      color: #ffffff;
+      white-space: nowrap;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.6), 0 0 12px rgba(110,231,247,0.08);
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      /* lines inside tooltip */
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    #hm-tooltip.visible { opacity: 1; }
+    #hm-tooltip .tip-loc  { color: rgba(110,231,247,0.9); font-size: 0.65rem; letter-spacing: 0.05em; }
+    #hm-tooltip .tip-hour { color: rgba(255,255,255,0.5); font-size: 0.62rem; }
+    #hm-tooltip .tip-mbps { font-size: 0.85rem; font-weight: 600; color: #fff; }
+
+    /* ── Heatmap layout ── */
+    #card-heatmap {
+      overflow: visible; /* let hover glow escape the card */
+    }
+    .hm-hour-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .hm-hour-spacer { width: 148px; flex-shrink: 0; }
+    .hm-hours-labels {
+      flex: 1;
+      display: flex;
+      gap: 2px;
+    }
+    .hm-h-label {
+      flex: 1;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.52rem;
+      color: rgba(255,255,255,0.28);
+      text-align: center;
+      user-select: none;
+    }
+
+    .hm-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 4px;
+    }
+    .hm-loc-row {
+      display: flex;
+      align-items: center;
+      height: 28px;
+    }
+    .hm-loc-name {
+      width: 148px;
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      font-family: 'Inter', sans-serif;
+      color: rgba(255,255,255,0.6);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 10px;
+    }
+    .hm-cells {
+      flex: 1;
+      display: flex;
+      gap: 2px;
+      height: 100%;
+    }
+
+    /* ── Individual cell ── */
+    .hm-cell {
+      flex: 1;
+      height: 100%;
+      border-radius: 3px;
+      cursor: crosshair;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+      will-change: transform;
+    }
+    .hm-cell:hover {
+      transform: scaleY(1.4) scaleX(1.05);
+      z-index: 5;
+      filter: brightness(1.4);
+      box-shadow: 0 0 16px rgba(110,231,247,0.45);
+    }
+
+    /* ── Legend ── */
+    .hm-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      padding-left: 148px;
+    }
+    .hm-legend-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.6rem;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 0.05em;
+    }
+    .hm-legend-bar {
+      flex: 1;
+      max-width: 280px;
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to right,
+        rgba(239,68,68,0.85),
+        rgba(245,158,11,0.85),
+        rgba(110,231,247,0.92)
+      );
+    }
+    .hm-loading {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.25);
+      padding: 24px 0;
+      letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body data-page="zones">
+
+  <!-- ── Floating tooltip (body child — never clipped) ── -->
+  <div id="hm-tooltip" role="tooltip" aria-live="polite">
+    <span class="tip-loc"  id="tip-loc"></span>
+    <span class="tip-hour" id="tip-hour"></span>
+    <span class="tip-mbps" id="tip-mbps"></span>
+  </div>
+
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+  <div class="ambient-orb orb-3" aria-hidden="true"></div>
+
+  <canvas id="zerog-canvas" style="display:none;" aria-label="Zero-G physics mode"></canvas>
+
+  <nav class="top-nav" id="topNav">
+    <div class="nav-left">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="12" stroke="url(#lg1)" stroke-width="1.2" fill="none"/>
+          <circle cx="14" cy="14" r="6"  stroke="url(#lg1)" stroke-width="0.8" fill="none" opacity="0.6"/>
+          <circle cx="14" cy="14" r="2"  fill="url(#lg1)"/>
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28">
+              <stop offset="0%"   stop-color="#6ee7f7"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="nav-brand">Wi-Fi Intelligence</span>
+      <span class="nav-sep">·</span>
+      <span class="nav-version">DS-211</span>
+    </div>
+
+    <div class="nav-center">
+      <div class="nav-links">
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/planner"   class="nav-link">Week Planner</a>
+        <a href="/zones"     class="nav-link active">Compare Zones</a>
+        <a href="/info"      class="nav-link">Model Info</a>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="status-indicator" id="statusIndicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">LOADING</span>
+      </div>
+      <div class="zerog-wrap">
+        <span class="zerog-label">Zero-G</span>
+        <label class="toggle-switch" for="zerog-toggle" title="Anti-gravity physics mode">
+          <input type="checkbox" id="zerog-toggle" />
+          <span class="toggle-slider"><span class="toggle-knob">⚛</span></span>
+        </label>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" id="main-container">
+    <section class="hero-section">
+      <h1 class="hero-title">
+        <span class="title-line">Compare</span>
+        <span class="title-line accent">Zones</span>
+      </h1>
+      <p class="hero-subtitle">Visual analytics for location-based network performance</p>
+    </section>
+
+    <section class="charts-section" id="charts-section">
+
+      <!-- ══ HEATMAP ══ -->
+      <article class="glass-card chart-card chart-full" id="card-heatmap">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Location × Hour Heatmap</h2>
+            <p class="section-sub">Mean download speed (Mbps) per campus zone across 24 hours</p>
+          </div>
+          <span class="card-badge badge-live">HEATMAP</span>
+        </div>
+
+        <!-- Hour-axis header -->
+        <div class="hm-hour-row">
+          <div class="hm-hour-spacer"></div>
+          <div class="hm-hours-labels" id="hm-hours-labels"></div>
+        </div>
+
+        <!-- Location rows container -->
+        <div class="hm-wrap" id="hm-wrap">
+          <p class="hm-loading" id="hm-loading">Loading heatmap data…</p>
+        </div>
+
+        <!-- Legend -->
+        <div class="hm-legend">
+          <span class="hm-legend-label">Slow</span>
+          <div class="hm-legend-bar"></div>
+          <span class="hm-legend-label">Fast</span>
+        </div>
+      </article>
+
+      <!-- ARIMA -->
+      <article class="glass-card chart-card chart-full" id="card-arima">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">ARIMA Latency Forecast</h2>
+            <p class="section-sub">Estimated latency time-series + 12-step ARIMA(1,1,1) forecast with 10% confidence band</p>
+          </div>
+          <span class="card-badge badge-scan">ARIMA(1,1,1)</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart-arima" aria-label="ARIMA latency line chart"></canvas>
+        </div>
+      </article>
+
+      <div class="charts-bottom">
+        <article class="glass-card chart-card" id="card-rf">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">RF Feature Importance</h2>
+              <p class="section-sub">Top-15 Random Forest predictor weights</p>
+            </div>
+            <span class="card-badge badge-data">TOP 15</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-rf" aria-label="Random Forest feature importance bar chart"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-card chart-card" id="card-anova">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Speed by Location</h2>
+              <p class="section-sub">One-Way ANOVA: location effect on download speed</p>
+            </div>
+            <span class="card-badge badge-est">ANOVA</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-anova" aria-label="ANOVA speed by location bar chart"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="status-bar" id="statusBar">
+    <div class="sbar-left">
+      <span class="sbar-item"><span class="sbi-dot"></span> System Nominal</span>
+      <span class="sbar-item mono" id="sbar-readings">Readings: —</span>
+    </div>
+    <div class="sbar-center mono" id="sbar-field">GRAV_FIELD :: <span id="field-status">NOMINAL</span></div>
+    <div class="sbar-right">
+      <span class="sbar-item mono" id="sbar-clock">00:00:00</span>
+      <span class="sbar-item">UTC+5</span>
+    </div>
+  </div>
+
+  <script src="/static/script.js" defer></script>
+
+  <!-- ══ Self-contained heatmap script ══ -->
+  <script>
+    'use strict';
+
+    /* ── Floating tooltip elements ── */
+    const tooltip  = document.getElementById('hm-tooltip');
+    const tipLoc   = document.getElementById('tip-loc');
+    const tipHour  = document.getElementById('tip-hour');
+    const tipMbps  = document.getElementById('tip-mbps');
+
+    let tipVisible = false;
+
+    function showTip(e, locName, hour, mbps) {
+      tipLoc.textContent  = locName;
+      tipHour.textContent = 'Hour ' + String(hour).padStart(2, '0') + ':00';
+      tipMbps.textContent = mbps + ' Mbps';
+      moveTip(e);
+      if (!tipVisible) {
+        tooltip.classList.add('visible');
+        tipVisible = true;
+      }
+    }
+
+    function moveTip(e) {
+      const TW = tooltip.offsetWidth  || 160;
+      const TH = tooltip.offsetHeight || 60;
+      const PAD = 14;
+      let x = e.clientX + PAD;
+      let y = e.clientY - TH - PAD;
+      /* keep inside viewport */
+      if (x + TW > window.innerWidth  - 8) x = e.clientX - TW - PAD;
+      if (y < 8) y = e.clientY + PAD;
+      tooltip.style.left = x + 'px';
+      tooltip.style.top  = y + 'px';
+    }
+
+    function hideTip() {
+      tooltip.classList.remove('visible');
+      tipVisible = false;
+    }
+
+    /* ── Colour scale (slow → fast: red → amber → cyan) ── */
+    function mbpsColor(t) {
+      if (t < 0.33) return 'rgba(239,68,68,'  + (0.20 + t * 1.8).toFixed(2) + ')';
+      if (t < 0.66) return 'rgba(245,158,11,' + (0.28 + (t - 0.33) * 1.5).toFixed(2) + ')';
+      return 'rgba(110,231,247,' + Math.min(0.30 + (t - 0.66) * 2.6, 0.92).toFixed(2) + ')';
+    }
+
+    /* ── Build heatmap ── */
+    async function buildHeatmap() {
+      const wrap    = document.getElementById('hm-wrap');
+      const hlabels = document.getElementById('hm-hours-labels');
+      const loading = document.getElementById('hm-loading');
+
+      try {
+        const res = await fetch('/api/heatmap');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const { locations, hours, data: matrix } = await res.json();
+
+        /* normalise */
+        let lo = Infinity, hi = -Infinity;
+        matrix.forEach(r => r.forEach(v => {
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }));
+        const span = (hi - lo) || 1;
+
+        /* hour labels */
+        if (hlabels) {
+          hlabels.innerHTML = '';
+          hours.forEach(h => {
+            const s = document.createElement('span');
+            s.className = 'hm-h-label';
+            s.textContent = String(h).padStart(2, '0');
+            hlabels.appendChild(s);
+          });
+        }
+
+        /* rows */
+        if (loading) loading.remove();
+        wrap.innerHTML = '';
+
+        matrix.forEach((row, li) => {
+          const locName = locations[li];
+
+          const rowEl = document.createElement('div');
+          rowEl.className = 'hm-loc-row';
+
+          /* label */
+          const nameEl = document.createElement('div');
+          nameEl.className = 'hm-loc-name';
+          nameEl.textContent = locName;
+          rowEl.appendChild(nameEl);
+
+          /* cells */
+          const cellsEl = document.createElement('div');
+          cellsEl.className = 'hm-cells';
+
+          row.forEach((val, hi2) => {
+            const t    = (val - lo) / span;
+            const cell = document.createElement('div');
+            cell.className = 'hm-cell';
+            cell.style.background = mbpsColor(t);
+
+            /* JS mouse events — tooltip is body-level, never clipped */
+            cell.addEventListener('mouseenter', e => showTip(e, locName, hours[hi2], val));
+            cell.addEventListener('mousemove',  e => moveTip(e));
+            cell.addEventListener('mouseleave', () => hideTip());
+
+            cellsEl.appendChild(cell);
+          });
+
+          rowEl.appendChild(cellsEl);
+          wrap.appendChild(rowEl);
+        });
+
+      } catch (err) {
+        console.error('[heatmap]', err);
+        if (wrap) wrap.innerHTML =
+          '<p style="color:rgba(255,255,255,0.3);padding:20px 0;font-family:monospace;font-size:.75rem">' +
+          '⚠ Heatmap unavailable — ' + err.message + '</p>';
+      }
+    }
+
+    /* Run after DOM ready */
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', buildHeatmap);
+    } else {
+      buildHeatmap();
+    }
+  </script>
+
+</body>
+</html>
